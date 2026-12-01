@@ -4,23 +4,29 @@ import { CalendarCheck } from 'lucide-react';
 import api, { inr, fmtDate, isoDate } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
 import { Empty, Loading } from '../../components/ui.jsx';
+import RevenueChart from '../../components/RevenueChart.jsx';
+import { CountUp, useEnter } from '../../motion.jsx';
 
 export default function OwnerHome() {
   const { user } = useAuth();
   const [stats, setStats] = useState(null);
   const [bookings, setBookings] = useState(null);
+  const [daily, setDaily] = useState(null);
+  const statsRef = useEnter([!!(stats && bookings && daily)]);
 
   useEffect(() => {
     api.get('/owner/stats').then((r) => setStats(r.data));
+    api.get('/owner/stats/daily', { params: { days: 30 } }).then((r) => setDaily(r.data));
     api.get('/owner/bookings').then((r) => setBookings(r.data));
   }, []);
 
-  if (!stats || !bookings) return <Loading />;
+  if (!stats || !bookings || !daily) return <Loading />;
   const today = isoDate();
   const upcoming = bookings
     .filter((b) => b.status === 'confirmed' && b.date >= today)
     .sort((a, b) => (a.date + a.slot).localeCompare(b.date + b.slot))
     .slice(0, 8);
+  const change = daily.previousTotal ? Math.round(((daily.total - daily.previousTotal) / daily.previousTotal) * 100) : null;
 
   return (
     <>
@@ -32,20 +38,20 @@ export default function OwnerHome() {
         <Link to="/owner/turfs?new=1" className="btn btn-primary">Post a turf</Link>
       </div>
 
-      <div className="stats">
+      <div className="stats" ref={statsRef}>
         <div className="surface stat">
           <div className="label">Revenue from bookings</div>
-          <div className="value">{inr(stats.revenue)}</div>
+          <div className="value"><CountUp value={stats.revenue} format={inr} /></div>
           <div className="sub">all time, excluding cancellations</div>
         </div>
         <div className="surface stat">
           <div className="label">Bookings</div>
-          <div className="value">{stats.bookings}</div>
+          <div className="value"><CountUp value={stats.bookings} /></div>
           <div className="sub">{upcoming.length} upcoming</div>
         </div>
         <div className="surface stat">
           <div className="label">Turfs</div>
-          <div className="value">{stats.turfs}</div>
+          <div className="value"><CountUp value={stats.turfs} /></div>
           <div className="sub">{stats.pending ? `${stats.pending} waiting for review` : 'all reviewed'}</div>
         </div>
         <div className="surface stat">
@@ -54,6 +60,26 @@ export default function OwnerHome() {
           <div className="sub">from {stats.reviews} {stats.reviews === 1 ? 'review' : 'reviews'}</div>
         </div>
       </div>
+
+      <section className="surface chart-panel">
+        <div className="chart-head">
+          <div>
+            <div className="label">Revenue, last 30 days</div>
+            <div className="big"><CountUp value={daily.total} format={inr} /></div>
+            <div className="delta">
+              {change === null ? (
+                'No bookings in the 30 days before'
+              ) : (
+                <>
+                  <span className={change >= 0 ? 'up' : 'down'}>{change >= 0 ? '+' : ''}{change}%</span> vs previous 30 days ({inr(daily.previousTotal)})
+                </>
+              )}
+            </div>
+          </div>
+          <div className="small-meta">{daily.days.reduce((a, d) => a + d.bookings, 0)} bookings played or confirmed</div>
+        </div>
+        <RevenueChart days={daily.days} />
+      </section>
 
       <div className="d-flex justify-content-between align-items-baseline">
         <h2 className="section-title">Next games</h2>

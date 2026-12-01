@@ -9,6 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "animejs": "^4.5.0",
     "axios": "^1.21.1",
     "bootstrap": "^5.3.9",
     "lucide-react": "^1.85.0",

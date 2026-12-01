@@ -30,6 +30,31 @@ router.get('/stats', async (req, res) => {
   });
 });
 
+// Daily revenue and bookings for the last N days, plus the N days before for comparison
+router.get('/stats/daily', async (req, res) => {
+  const days = Math.min(Math.max(Number(req.query.days) || 30, 7), 90);
+  const iso = (d) => d.toISOString().slice(0, 10);
+  const end = new Date();
+  const start = new Date(end);
+  start.setUTCDate(start.getUTCDate() - (days * 2 - 1));
+  const rows = await Booking.aggregate([
+    { $match: { owner: req.user._id, status: { $ne: 'cancelled' }, date: { $gte: iso(start), $lte: iso(end) } } },
+    { $group: { _id: '$date', revenue: { $sum: '$amount' }, bookings: { $sum: 1 } } },
+  ]);
+  const byDate = new Map(rows.map((r) => [r._id, r]));
+  const series = [];
+  for (let i = 0; i < days * 2; i++) {
+    const d = new Date(start);
+    d.setUTCDate(start.getUTCDate() + i);
+    const r = byDate.get(iso(d));
+    series.push({ date: iso(d), revenue: r?.revenue || 0, bookings: r?.bookings || 0 });
+  }
+  const previous = series.slice(0, days);
+  const current = series.slice(days);
+  const sum = (list) => list.reduce((a, x) => a + x.revenue, 0);
+  res.json({ days: current, total: sum(current), previousTotal: sum(previous) });
+});
+
 // ---- Turfs
 router.get('/turfs', async (req, res) => {
   const turfs = await Turf.find({ owner: req.user._id }).sort({ createdAt: -1 }).lean();

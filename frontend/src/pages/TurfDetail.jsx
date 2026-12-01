@@ -4,6 +4,7 @@ import { MessageSquare } from 'lucide-react';
 import api, { errMsg, inr, fmtDate, isoDate } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { Pitch, Stars, Empty, Loading } from '../components/ui.jsx';
+import { pop, useEnter } from '../motion.jsx';
 
 export default function TurfDetail() {
   const { id } = useParams();
@@ -15,6 +16,7 @@ export default function TurfDetail() {
   const [date, setDate] = useState(isoDate());
   const [avail, setAvail] = useState(null);
   const [slot, setSlot] = useState('');
+  const boardRef = useEnter([avail]);
 
   useEffect(() => {
     api
@@ -151,14 +153,17 @@ export default function TurfDetail() {
             {!avail ? (
               <Loading />
             ) : (
-              <div className="slot-board">
+              <div className="slot-board" ref={boardRef}>
                 {avail.slots.map((s) => (
                   <button
                     key={s}
                     type="button"
                     className={`slot ${slot === s ? 'on' : ''}`}
                     disabled={avail.taken.includes(s) || pastSlot(s)}
-                    onClick={() => setSlot(s)}
+                    onClick={(e) => {
+                      setSlot(s);
+                      pop(e.currentTarget);
+                    }}
                   >
                     {s}
                   </button>

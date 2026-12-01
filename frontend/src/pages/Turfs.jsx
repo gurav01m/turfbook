@@ -4,6 +4,7 @@ import { SearchX } from 'lucide-react';
 import api, { errMsg } from '../api.js';
 import { Empty, Loading } from '../components/ui.jsx';
 import TurfCard from './TurfCard.jsx';
+import { useEnter } from '../motion.jsx';
 
 const SPORTS = ['Football', 'Cricket', 'Badminton', 'Pickleball', 'Tennis', 'Basketball'];
 
@@ -18,6 +19,7 @@ export default function Turfs() {
   const [cities, setCities] = useState([]);
   const [turfs, setTurfs] = useState(null);
   const [error, setError] = useState('');
+  const gridRef = useEnter([turfs]);
 
   useEffect(() => {
     api.get('/turfs/cities').then((r) => setCities(r.data)).catch(() => {});
@@ -83,7 +85,7 @@ export default function Turfs() {
           </Empty>
         </div>
       ) : (
-        <div className="turf-grid">
+        <div className="turf-grid" ref={gridRef}>
           {turfs.map((t) => (
             <TurfCard key={t._id} turf={t} />
           ))}

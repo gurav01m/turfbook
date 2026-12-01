@@ -63,5 +63,42 @@ export async function seedDemo() {
     { user: aarav._id, owner: rohan._id, turf: turfs[0]._id, booking: bookings[0]._id, rating: 5, comment: 'Lights were bright enough for a night game and the grass was freshly brushed. Parking was easy', reply: 'Thanks Aarav, see you next week' },
     { user: sana._id, owner: rohan._id, turf: turfs[0]._id, booking: bookings[1]._id, rating: 4, comment: 'Good surface for box cricket. The nets on the left side need patching' },
   ]);
+  await seedHistory();
   console.log('Demo data loaded (password for demo accounts: demo123)');
+}
+
+// About two months of played games for the demo owner, so the revenue chart has a story.
+// Deterministic, and skipped once the owner already has a history.
+export async function seedHistory() {
+  const owner = await User.findOne({ email: 'owner@turfbook.local' });
+  if (!owner || (await Booking.countDocuments({ owner: owner._id })) > 12) return;
+  const players = await User.find({ role: 'user' });
+  const sports = await Sport.find({ owner: owner._id }).populate('turf');
+  if (!players.length || !sports.length) return;
+  const evening = ['17:00', '18:00', '19:00', '20:00', '21:00', '22:00'];
+  const docs = [];
+  for (let back = 60; back >= 1; back--) {
+    const d = new Date();
+    d.setDate(d.getDate() - back);
+    const date = d.toISOString().slice(0, 10);
+    const weekend = [0, 6].includes(d.getDay());
+    // busier on weekends and a little busier in recent weeks
+    const games = ((back * 7) % 3) + (weekend ? 3 : 1) - (back > 30 ? 1 : 0);
+    for (let g = 0; g < games; g++) {
+      const sport = sports[(back + g) % sports.length];
+      const player = players[(back + g) % players.length];
+      docs.push({
+        user: player._id, owner: owner._id, turf: sport.turf._id, sport: sport._id,
+        name: player.name, persons: 8 + ((back + g) % 7), amount: sport.price,
+        mobile: player.mobile || '9000000000', address: player.address || player.city || 'Pune',
+        date, slot: evening[(back * 3 + g) % evening.length],
+        cardHolder: player.name.toUpperCase(), cardLast4: String(4242 + ((back + g) % 50)).slice(-4),
+        status: 'completed',
+      });
+    }
+  }
+  // skip any slot that is already taken
+  for (const doc of docs) {
+    if (!(await Booking.exists({ sport: doc.sport, date: doc.date, slot: doc.slot }))) await Booking.create(doc);
+  }
 }
