@@ -1,0 +1,21 @@
+import mongoose from 'mongoose';
+
+const userSchema = new mongoose.Schema(
+  {
+    name: { type: String, required: true, trim: true },
+    email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+    password: { type: String, required: true, select: false },
+    mobile: { type: String, trim: true, default: '' },
+    address: { type: String, trim: true, default: '' },
+    city: { type: String, trim: true, default: '' },
+    // Owner-only business details
+    businessName: { type: String, trim: true, default: '' },
+    role: { type: String, enum: ['user', 'owner', 'admin'], default: 'user' },
+    // Admin sets this after checking an owner's details
+    verified: { type: Boolean, default: false },
+    active: { type: Boolean, default: true },
+  },
+  { timestamps: true }
+);
+
+export default mongoose.model('User', userSchema);
