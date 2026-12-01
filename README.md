@@ -64,3 +64,5 @@ The admin account is created on first start. The owner and player accounts are o
 ## Design
 
 The interface follows the [unslop](https://github.com/heydamir/unslop) skill by Damir Sokolovsky ([@heydamir](https://x.com/heydamir)), CC BY 4.0. That means neutral surfaces with one turf-green accent, no gradients or glow on the interface, no emoji, sentence case and plain copy, and weights 400 to 600. The pitches in the hero and on the turf cards are drawn in SVG, with markings that match the sport, and slot times are set in mono like a scoreboard. The direction is written at the top of `frontend/src/styles.css`.
+
+The second pass takes cues from antigravity.google and moves them into the turf world. Every page has a dot field behind it that moves away from your cursor, and the home page traces a pitch in dots. Round sport and slot bubbles fall with light physics and can be pushed or thrown. Headlines are big and tight, and buttons are pills. All motion is off for people who turn on reduced motion (`frontend/src/components/DotField.jsx`, `Bubbles.jsx`, `motion.jsx`).

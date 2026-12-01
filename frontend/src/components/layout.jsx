@@ -1,10 +1,11 @@
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutGrid, MapPin, Volleyball, CalendarCheck, MessageSquare, UserRound, LogOut,
   ShieldCheck, Users, Briefcase,
 } from 'lucide-react';
 import { useAuth, homeFor } from '../auth.jsx';
 import { BrandMark, ICON } from './ui.jsx';
+import DotField from './DotField.jsx';
 
 export function TopNav() {
   const { user, signOut } = useAuth();
@@ -52,8 +53,10 @@ export function TopNav() {
 }
 
 export function SiteLayout() {
+  const { pathname } = useLocation();
   return (
     <>
+      {pathname !== '/' && <DotField mode="ambient" className="ambient" />}
       <TopNav />
       <Outlet />
       <footer className="footer">
@@ -90,6 +93,7 @@ export function DashLayout({ role }) {
   const nav = useNavigate();
   return (
     <div className="shell">
+      <DotField mode="ambient" className="ambient" />
       <aside className="sidebar">
         <Link to="/" className="brand">
           <BrandMark /> TurfBook

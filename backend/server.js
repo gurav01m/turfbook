@@ -10,7 +10,7 @@ import turfRoutes from './routes/turfs.js';
 import userRoutes from './routes/user.js';
 import ownerRoutes from './routes/owner.js';
 import adminRoutes from './routes/admin.js';
-import { ensureAdmin, seedDemo } from './seed.js';
+import { ensureAdmin, seedDemo, seedMore } from './seed.js';
 
 const app = express();
 app.set('trust proxy', 1);
@@ -60,7 +60,10 @@ async function start() {
   await mongoose.connect(uri);
   await Promise.all(mongoose.modelNames().map((m) => mongoose.model(m).syncIndexes()));
   await ensureAdmin();
-  if (process.env.SEED_DEMO === '1') await seedDemo();
+  if (process.env.SEED_DEMO === '1') {
+    await seedDemo();
+    await seedMore();
+  }
   const port = process.env.PORT || 5050;
   app.listen(port, () => console.log(`API running on http://localhost:${port}`));
 }

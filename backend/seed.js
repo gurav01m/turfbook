@@ -64,6 +64,7 @@ export async function seedDemo() {
     { user: sana._id, owner: rohan._id, turf: turfs[0]._id, booking: bookings[1]._id, rating: 4, comment: 'Good surface for box cricket. The nets on the left side need patching' },
   ]);
   await seedHistory();
+  await seedMore();
   console.log('Demo data loaded (password for demo accounts: demo123)');
 }
 
@@ -101,4 +102,96 @@ export async function seedHistory() {
   for (const doc of docs) {
     if (!(await Booking.exists({ sport: doc.sport, date: doc.date, slot: doc.slot }))) await Booking.create(doc);
   }
+}
+
+// A wider catalogue: more owners, players, cities, turfs and reviews.
+// Safe to run again; anything that already exists is skipped.
+const MORE_OWNERS = [
+  { name: 'Vikram Malhotra', email: 'vikram@turfbook.local', city: 'Mumbai', businessName: 'Goalpost Grounds', mobile: '9820345671', verified: true },
+  { name: 'Ananya Reddy', email: 'ananya@turfbook.local', city: 'Hyderabad', businessName: 'Hitech Sports Hub', mobile: '9849023311', verified: true },
+  { name: 'Harpreet Gill', email: 'harpreet@turfbook.local', city: 'Delhi', businessName: 'Capital Turf Co', mobile: '9811456723', verified: true },
+  { name: 'Nikhil Joshi', email: 'nikhil@turfbook.local', city: 'Pune', businessName: 'Sahyadri Sports Park', mobile: '9890765432', verified: false },
+];
+const MORE_PLAYERS = [
+  ['Ishaan Mehta', 'Mumbai'], ['Priya Nair', 'Bengaluru'], ['Kabir Singh', 'Delhi'], ['Riya Deshpande', 'Pune'],
+  ['Arjun Rao', 'Hyderabad'], ['Zoya Khan', 'Mumbai'], ['Dev Patel', 'Pune'], ['Neha Kapoor', 'Delhi'],
+  ['Rahul Verma', 'Bengaluru'], ['Tanvi Kulkarni', 'Pune'],
+];
+const MORE_TURFS = [
+  ['vikram', 'Goalpost Andheri', 'Football, Cricket', 'Mumbai', 'Andheri West', 'Lokhandwala Back Road', 'Near Infiniti Mall', 'Rooftop 6-a-side under LED floodlights, changing rooms and a small cafe', [['Football 6-a-side', 2200, 'Artificial grass'], ['Box cricket', 1800, 'Artificial grass']]],
+  ['vikram', 'Goalpost Powai', 'Football', 'Mumbai', 'Powai', 'Hiranandani Gardens, Central Avenue', 'Behind Galleria Mall', 'Full 7-a-side pitch by the lake, shower block and parking for 40 cars', [['Football 7-a-side', 2600, 'Artificial grass']]],
+  ['vikram', 'Goalpost Bandra Courts', 'Badminton, Pickleball', 'Mumbai', 'Bandra West', '14th Road, Khar-Bandra', 'Off Linking Road', 'Four air-conditioned courts with BWF-grade mats and racket rental', [['Badminton', 600, 'Wooden'], ['Pickleball', 700, 'Acrylic hard court']]],
+  ['ananya', 'Hitech Arena Gachibowli', 'Football, Cricket', 'Hyderabad', 'Gachibowli', 'Financial District Road', 'Opposite ISB gate', 'Two 5-a-side pitches side by side, ideal for office leagues', [['Football 5-a-side', 1400, 'Artificial grass'], ['Box cricket', 1200, 'Artificial grass']]],
+  ['ananya', 'Hitech Courts Madhapur', 'Basketball, Badminton', 'Hyderabad', 'Madhapur', 'Ayyappa Society Main Road', 'Near Shilparamam', 'Full-size outdoor basketball court and three indoor badminton courts', [['Basketball', 900, 'Concrete'], ['Badminton', 450, 'Wooden']]],
+  ['ananya', 'Hitech Cricket Nets Kondapur', 'Cricket', 'Hyderabad', 'Kondapur', 'Botanical Garden Road', 'Next to Sarath City Mall', 'Six bowling-machine nets with turf and matting wickets', [['Cricket nets', 800, 'Synthetic'], ['Box cricket', 1100, 'Artificial grass']]],
+  ['harpreet', 'Capital Turf Saket', 'Football', 'Delhi', 'Saket', 'Press Enclave Marg', 'Near Select Citywalk', '5-a-side and 7-a-side pitches, open till midnight on weekends', [['Football 5-a-side', 1600, 'Artificial grass'], ['Football 7-a-side', 2400, 'Artificial grass']]],
+  ['harpreet', 'Capital Courts Dwarka', 'Tennis, Pickleball', 'Delhi', 'Dwarka', 'Sector 11 Market Road', 'Near Dwarka Sector 11 metro', 'Two hard tennis courts and four pickleball courts with coaching', [['Tennis', 900, 'Acrylic hard court'], ['Pickleball', 650, 'Acrylic hard court']]],
+  ['harpreet', 'Capital Box Cricket Rohini', 'Cricket', 'Delhi', 'Rohini', 'Sector 9, Outer Ring Road', 'Opposite Rohini East metro', 'Netted box cricket with stadium lights and a scoreboard', [['Box cricket', 1300, 'Artificial grass']]],
+  ['rohan', 'Kickoff Arena Wakad', 'Football, Cricket', 'Pune', 'Wakad', 'Datta Mandir Road', 'Near Phoenix Mall Wakad', 'Newest Kickoff turf with shock pads and a seating stand', [['Football 5-a-side', 1300, 'Artificial grass'], ['Box cricket', 1100, 'Artificial grass']]],
+  ['meera', 'Boundary Line Indiranagar', 'Badminton, Basketball', 'Bengaluru', 'Indiranagar', '100 Feet Road', 'Near Indiranagar metro', 'Indoor courts with sprung wooden floors and a half basketball court', [['Badminton', 500, 'Wooden'], ['Basketball', 800, 'Wooden']]],
+  ['meera', 'Boundary Line Koramangala', 'Football', 'Bengaluru', 'Koramangala', '5th Block, 80 Feet Road', 'Near Forum Mall', 'Rooftop 5-a-side with city views, best booked after 7pm', [['Football 5-a-side', 1500, 'Artificial grass']]],
+  ['nikhil', 'Sahyadri Sports Park Hinjewadi', 'Football, Cricket, Tennis', 'Pune', 'Hinjewadi', 'Phase 1, Rajiv Gandhi Infotech Park', 'Near Shivaji Chowk', 'Large multi-sport campus waiting on its first approval', [['Football 7-a-side', 2000, 'Natural grass'], ['Tennis', 700, 'Clay']], 'pending'],
+];
+const REVIEW_LINES = [
+  [5, 'Surface was in great shape and the lights covered every corner. Will book again'],
+  [5, 'Staff had the goals and bibs ready before we arrived. Smooth from start to finish'],
+  [4, 'Good pitch and fair price. Parking fills up fast after 8pm'],
+  [4, 'Booked at the last minute and the slot was exactly as shown. Washrooms could be cleaner'],
+  [3, 'Decent turf but the grass near one corner is worn out'],
+  [5, 'Best floodlights we have played under in the city'],
+  [4, 'Easy to find with the landmark. Water cooler was empty though'],
+  [2, 'We had to wait 15 minutes because the earlier group overran'],
+  [5, 'Courts are well maintained and the rackets on rent are decent'],
+  [4, 'Nice place for an office game, plenty of space to warm up'],
+];
+
+export async function seedMore() {
+  const pw = await bcrypt.hash('demo123', 10);
+  const owners = {
+    rohan: await User.findOne({ email: 'owner@turfbook.local' }),
+    meera: await User.findOne({ email: 'meera@turfbook.local' }),
+  };
+  for (const o of MORE_OWNERS) {
+    const key = o.email.split('@')[0];
+    owners[key] = (await User.findOne({ email: o.email })) || (await User.create({ ...o, password: pw, role: 'owner', address: `${o.city}` }));
+  }
+  const players = [];
+  for (const [i, [name, city]] of MORE_PLAYERS.entries()) {
+    const email = `${name.split(' ')[0].toLowerCase()}@turfbook.local`;
+    players.push(
+      (await User.findOne({ email })) ||
+        (await User.create({ name, email, password: pw, role: 'user', city, address: city, mobile: `98${String(10000000 + i * 7919123).slice(0, 8)}` }))
+    );
+  }
+  const from = new Date();
+  from.setDate(from.getDate() - 30);
+  let added = 0;
+  for (const [ownerKey, academyName, sportsName, city, location, address, landmark, description, sports, status] of MORE_TURFS) {
+    const owner = owners[ownerKey];
+    if (!owner || (await Turf.exists({ academyName }))) continue;
+    const turf = await Turf.create({
+      owner: owner._id, academyName, sportsName, city, location, address, landmark, description,
+      duration: 60,
+      date: from, openTime: '06:00', closeTime: '23:00', mobile: owner.mobile, status: status || 'approved',
+    });
+    const created = await Sport.create(sports.map(([n, price, floor]) => ({ turf: turf._id, owner: owner._id, sportsName: n, price, floor })));
+    added++;
+    if (status === 'pending') continue;
+    // a few played games and reviews per turf
+    const count = 2 + (academyName.length % 4);
+    for (let k = 0; k < count; k++) {
+      const player = players[(academyName.length + k * 3) % players.length];
+      const sport = created[k % created.length];
+      const d = new Date();
+      d.setDate(d.getDate() - (3 + k * 4));
+      const booking = await Booking.create({
+        user: player._id, owner: owner._id, turf: turf._id, sport: sport._id, name: player.name, persons: 10,
+        amount: sport.price, mobile: player.mobile, address: player.address, date: d.toISOString().slice(0, 10),
+        slot: ['18:00', '19:00', '20:00', '21:00'][k % 4], cardHolder: player.name.toUpperCase(), cardLast4: '4242', status: 'completed',
+      });
+      const [rating, comment] = REVIEW_LINES[(academyName.length + k) % REVIEW_LINES.length];
+      await Feedback.create({ user: player._id, owner: owner._id, turf: turf._id, booking: booking._id, rating, comment, createdAt: d });
+    }
+  }
+  if (added) console.log(`Added ${added} more demo turfs`);
 }
