@@ -1,5 +1,9 @@
 # TurfBook: Turf Sports Booking Management (MERN)
 
+**Live site: https://turfbook-2hex.onrender.com**
+
+It runs on Render's free plan, so the first visit after a quiet spell can take about a minute while the server wakes up. Demo logins: player `user@turfbook.local` / `demo123`, owner `owner@turfbook.local` / `demo123`.
+
 Players search turfs and book slots, owners list turfs and sports, and an admin approves listings.
 
 - **Frontend:** React 19 (Vite), React Router, Bootstrap 5 + custom CSS3, lucide icons
