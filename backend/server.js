@@ -60,13 +60,15 @@ async function start() {
   await mongoose.connect(uri);
   await Promise.all(mongoose.modelNames().map((m) => mongoose.model(m).syncIndexes()));
   await ensureAdmin();
+  // listen first, so hosts that wait for the port (like Render) see the app as up
+  // while demo data loads on a fresh database
+  const port = process.env.PORT || 5050;
+  app.listen(port, () => console.log(`API running on http://localhost:${port}`));
   if (process.env.SEED_DEMO === '1') {
     await seedDemo();
     await seedMore();
     await seedCatalog();
   }
-  const port = process.env.PORT || 5050;
-  app.listen(port, () => console.log(`API running on http://localhost:${port}`));
 }
 
 start().catch((err) => {
