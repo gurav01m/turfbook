@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { SearchX } from 'lucide-react';
 import api, { errMsg } from '../api.js';
 import { Empty, Loading } from '../components/ui.jsx';
 import TurfCard from './TurfCard.jsx';
-import { useEnter } from '../motion.jsx';
+import { gsap, ScrollTrigger, useGSAP } from '../scroll.js';
 
 const SPORTS = ['Football', 'Cricket', 'Badminton', 'Pickleball', 'Tennis', 'Basketball', 'Volleyball'];
 
@@ -20,7 +20,7 @@ export default function Turfs() {
   const [turfs, setTurfs] = useState(null);
   const [error, setError] = useState('');
   const [limit, setLimit] = useState(24);
-  const gridRef = useEnter([turfs]);
+  const gridRef = useRef(null);
 
   useEffect(() => {
     api.get('/turfs/cities').then((r) => setCities(r.data)).catch(() => {});
@@ -37,6 +37,28 @@ export default function Turfs() {
         setTurfs([]);
       });
   }, [params]);
+
+  // cards rise in as they scroll into view, including the ones "Show more" adds
+  useGSAP(
+    () => {
+      if (!turfs?.length) return;
+      const mm = gsap.matchMedia();
+      mm.add('(prefers-reduced-motion: no-preference)', () => {
+        const cards = gsap.utils.toArray('.turf-card:not(.seen)');
+        gsap.set(cards, { y: 80, opacity: 0, scale: 0.95 });
+        ScrollTrigger.batch(cards, {
+          start: 'top 95%',
+          onEnter: (batch) => {
+            batch.forEach((c) => c.classList.add('seen'));
+            gsap.to(batch, { y: 0, opacity: 1, scale: 1, duration: 0.9, stagger: 0.07, ease: 'expo.out', overwrite: true });
+          },
+        });
+        ScrollTrigger.refresh();
+      });
+      return () => mm.revert();
+    },
+    { scope: gridRef, dependencies: [turfs, limit] }
+  );
 
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
   const apply = (e) => {

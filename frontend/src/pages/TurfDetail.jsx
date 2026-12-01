@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { MessageSquare } from 'lucide-react';
 import api, { errMsg, inr, fmtDate, isoDate } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { Pitch, Stars, Empty, Loading } from '../components/ui.jsx';
 import { pop, useEnter } from '../motion.jsx';
+import { gsap, useGSAP } from '../scroll.js';
 
 export default function TurfDetail() {
   const { id } = useParams();
@@ -17,6 +18,27 @@ export default function TurfDetail() {
   const [avail, setAvail] = useState(null);
   const [slot, setSlot] = useState('');
   const boardRef = useEnter([avail]);
+  const pageRef = useRef(null);
+
+  // the pitch drifts slower than the page, sections rise as they arrive
+  useGSAP(
+    () => {
+      if (!turf) return;
+      const mm = gsap.matchMedia();
+      mm.add('(prefers-reduced-motion: no-preference)', () => {
+        gsap.from('.detail-head > *', { y: 60, opacity: 0, duration: 1, stagger: 0.12, ease: 'expo.out' });
+        gsap.to('.detail-head .pitch-card svg', {
+          yPercent: 18, scale: 1.12, ease: 'none',
+          scrollTrigger: { trigger: '.detail-head', start: 'top top', end: 'bottom top', scrub: 0.5 },
+        });
+        gsap.utils.toArray('.detail-cols > div > *, .review').forEach((el) =>
+          gsap.from(el, { y: 50, opacity: 0, duration: 0.9, ease: 'expo.out', scrollTrigger: { trigger: el, start: 'top 92%' } })
+        );
+      });
+      return () => mm.revert();
+    },
+    { scope: pageRef, dependencies: [!!turf] }
+  );
 
   useEffect(() => {
     api
@@ -53,7 +75,7 @@ export default function TurfDetail() {
   };
 
   return (
-    <div className="container-app page">
+    <div className="container-app page" ref={pageRef}>
       <div className="detail-head">
         <div className="pitch-card">
           <Pitch sport={sport?.sportsName || turf.sportsName} height={320} />

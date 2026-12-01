@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutGrid, MapPin, Volleyball, CalendarCheck, MessageSquare, UserRound, LogOut,
@@ -6,6 +7,7 @@ import {
 import { useAuth, homeFor } from '../auth.jsx';
 import { BrandMark, ICON } from './ui.jsx';
 import DotField from './DotField.jsx';
+import { useSmoothScroll } from '../scroll.js';
 
 export function TopNav() {
   const { user, signOut } = useAuth();
@@ -54,6 +56,11 @@ export function TopNav() {
 
 export function SiteLayout() {
   const { pathname } = useLocation();
+  useSmoothScroll();
+  // start each page at the top
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
   return (
     <>
       {pathname !== '/' && <DotField mode="ambient" className="ambient" />}
