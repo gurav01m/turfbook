@@ -4,9 +4,9 @@ const sportSchema = new mongoose.Schema(
   {
     turf: { type: mongoose.Schema.Types.ObjectId, ref: 'Turf', required: true },
     owner: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
-    sportsName: { type: String, required: true, trim: true },
+    sportsName: { type: String, maxlength: 80, required: true, trim: true },
     price: { type: Number, required: true, min: 0 }, // per slot
-    floor: { type: String, required: true, trim: true }, // Artificial grass, Natural grass, Synthetic, Wooden...
+    floor: { type: String, maxlength: 60, required: true, trim: true }, // Artificial grass, Natural grass, Synthetic, Wooden...
   },
   { timestamps: true }
 );

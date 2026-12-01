@@ -1,6 +1,8 @@
 import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
+import helmet from 'helmet';
+import rateLimit from 'express-rate-limit';
 import mongoose from 'mongoose';
 import path from 'node:path';
 import fs from 'node:fs';
@@ -14,8 +16,45 @@ import { ensureAdmin, seedDemo, seedMore, seedCatalog } from './seed.js';
 
 const app = express();
 app.set('trust proxy', 1);
-app.use(cors({ origin: process.env.CLIENT_URL || 'http://localhost:5173' }));
+app.disable('x-powered-by');
+
+// Security headers: CSP, clickjacking, nosniff, referrer policy and friends
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'"],
+        styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+        fontSrc: ["'self'", 'https://fonts.gstatic.com'],
+        imgSrc: ["'self'", 'data:'],
+        connectSrc: ["'self'"],
+        objectSrc: ["'none'"],
+        frameAncestors: ["'none'"],
+        baseUri: ["'self'"],
+        formAction: ["'self'"],
+        upgradeInsecureRequests: process.env.NODE_ENV === 'production' ? [] : null,
+      },
+    },
+    crossOriginEmbedderPolicy: false,
+  })
+);
+// The site and API share one origin in production, so cross-origin access stays off unless CLIENT_URL is set
+const corsOrigin = process.env.CLIENT_URL || (process.env.NODE_ENV === 'production' ? false : 'http://localhost:5173');
+app.use(cors({ origin: corsOrigin }));
 app.use(express.json({ limit: '100kb' }));
+
+// Reject request bodies that try to smuggle MongoDB operators ({"$ne": ...})
+const hasOperator = (v) =>
+  v && typeof v === 'object' && Object.entries(v).some(([k, x]) => k.startsWith('$') || k.includes('.') || hasOperator(x));
+app.use((req, res, next) => (hasOperator(req.body) ? res.status(400).json({ message: 'Invalid request' }) : next()));
+
+// Rate limits: brute-force protection on login, spam protection on sign-up, a general ceiling on the API
+const limiter = (windowMin, max, message, extra = {}) =>
+  rateLimit({ windowMs: windowMin * 60_000, limit: max, standardHeaders: 'draft-8', legacyHeaders: false, message: { message }, ...extra });
+app.use('/api/auth/login', limiter(15, 10, 'Too many failed logins. Try again in 15 minutes', { skipSuccessfulRequests: true }));
+app.use('/api/auth/register', limiter(60, 10, 'Too many sign-ups from this network. Try again later'));
+app.use('/api', limiter(1, 300, 'Too many requests. Slow down a little'));
 
 app.get('/api/health', (req, res) => res.json({ ok: true }));
 app.use('/api/auth', authRoutes);
@@ -35,6 +74,8 @@ if (fs.existsSync(dist)) {
 app.use((req, res) => res.status(404).json({ message: 'Not found' }));
 // Express 5 forwards rejected promises here
 app.use((err, req, res, next) => {
+  if (err.type === 'entity.parse.failed') return res.status(400).json({ message: 'Invalid JSON' });
+  if (err.type === 'entity.too.large') return res.status(413).json({ message: 'Request is too large' });
   if (err.name === 'ValidationError') {
     return res.status(400).json({ message: Object.values(err.errors).map((e) => e.message).join(', ') });
   }

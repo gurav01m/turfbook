@@ -41,6 +41,11 @@ router.post('/bookings', async (req, res) => {
   const sport = await Sport.findOne({ _id: sportId, turf: turfId });
   if (!turf || !sport) return res.status(404).json({ message: 'Turf or sport not found' });
 
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date)) || Number.isNaN(Date.parse(`${date}T00:00:00Z`)) || new Date(`${date}T00:00:00Z`).toISOString().slice(0, 10) !== date)
+    return res.status(400).json({ message: 'Enter a valid date' });
+  const maxDay = new Date();
+  maxDay.setUTCDate(maxDay.getUTCDate() + 180);
+  if (date > maxDay.toISOString().slice(0, 10)) return res.status(400).json({ message: 'Bookings open up to 6 months ahead' });
   if (date < today()) return res.status(400).json({ message: 'Pick today or a later date' });
   if (date < turf.date.toISOString().slice(0, 10))
     return res.status(400).json({ message: `Bookings open from ${turf.date.toISOString().slice(0, 10)}` });

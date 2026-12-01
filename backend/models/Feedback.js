@@ -8,7 +8,7 @@ const feedbackSchema = new mongoose.Schema(
     booking: { type: mongoose.Schema.Types.ObjectId, ref: 'Booking' },
     rating: { type: Number, required: true, min: 1, max: 5 },
     comment: { type: String, required: true, trim: true, maxlength: 1000 },
-    reply: { type: String, trim: true, default: '' },
+    reply: { type: String, maxlength: 1000, trim: true, default: '' },
   },
   { timestamps: true }
 );
