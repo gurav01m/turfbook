@@ -65,6 +65,7 @@ export async function seedDemo() {
   ]);
   await seedHistory();
   await seedMore();
+  await seedCatalog();
   console.log('Demo data loaded (password for demo accounts: demo123)');
 }
 
@@ -194,4 +195,161 @@ export async function seedMore() {
     }
   }
   if (added) console.log(`Added ${added} more demo turfs`);
+}
+
+// ---------------------------------------------------------------------------
+// A large generated catalogue (about 100 turfs) so search, filters and cities
+// feel real. Names are made up. Deterministic and safe to run again.
+const CITY_AREAS = {
+  Pune: ['Baner', 'Kothrud', 'Viman Nagar', 'Hadapsar', 'Aundh', 'Magarpatta', 'Pimple Saudagar'],
+  Mumbai: ['Andheri East', 'Goregaon', 'Chembur', 'Thane West', 'Malad', 'Vashi', 'Borivali'],
+  Bengaluru: ['Whitefield', 'HSR Layout', 'Jayanagar', 'Marathahalli', 'Hebbal', 'Electronic City', 'Yelahanka'],
+  Hyderabad: ['Kukatpally', 'Banjara Hills', 'Miyapur', 'Secunderabad', 'Manikonda', 'LB Nagar'],
+  Delhi: ['Vasant Kunj', 'Janakpuri', 'Mayur Vihar', 'Pitampura', 'Lajpat Nagar', 'Karol Bagh'],
+  Chennai: ['Velachery', 'Anna Nagar', 'OMR Thoraipakkam', 'Adyar', 'Porur', 'Tambaram'],
+  Kolkata: ['Salt Lake', 'New Town', 'Ballygunge', 'Behala', 'Dum Dum'],
+  Ahmedabad: ['Prahlad Nagar', 'SG Highway', 'Bopal', 'Satellite', 'Chandkheda'],
+  Jaipur: ['Malviya Nagar', 'Vaishali Nagar', 'Mansarovar', 'C Scheme'],
+  Gurugram: ['Sector 56', 'Golf Course Road', 'Sohna Road', 'DLF Phase 3'],
+  Noida: ['Sector 62', 'Sector 18', 'Greater Noida West'],
+  Chandigarh: ['Sector 17', 'Sector 35', 'Mohali Phase 7'],
+  Kochi: ['Kakkanad', 'Edappally', 'Vyttila'],
+  Indore: ['Vijay Nagar', 'Palasia', 'Rau'],
+  Lucknow: ['Gomti Nagar', 'Hazratganj', 'Aliganj'],
+};
+const BRANDS = [
+  { name: 'Striker Zone', kinds: ['football5', 'boxcricket'] },
+  { name: 'Corner Flag Arena', kinds: ['football7', 'football5'] },
+  { name: 'Six Hitters', kinds: ['boxcricket', 'nets'] },
+  { name: 'Smash Court', kinds: ['badminton', 'pickleball'] },
+  { name: 'Rally Point', kinds: ['tennis', 'pickleball'] },
+  { name: 'Hoop Yard', kinds: ['basketball'] },
+  { name: 'Goal Rush', kinds: ['football5'] },
+  { name: 'Pitch Point', kinds: ['football5', 'boxcricket', 'badminton'] },
+  { name: 'Floodlight Fields', kinds: ['football7', 'boxcricket'] },
+  { name: 'Net Run Sports', kinds: ['nets', 'boxcricket'] },
+  { name: 'Shuttle House', kinds: ['badminton'] },
+  { name: 'Volley Club', kinds: ['volleyball', 'badminton'] },
+];
+const KINDS = {
+  football5: ['Football 5-a-side', 1100, 'Artificial grass'],
+  football7: ['Football 7-a-side', 1900, 'Artificial grass'],
+  boxcricket: ['Box cricket', 1000, 'Artificial grass'],
+  nets: ['Cricket nets', 700, 'Synthetic'],
+  badminton: ['Badminton', 450, 'Wooden'],
+  pickleball: ['Pickleball', 550, 'Acrylic hard court'],
+  tennis: ['Tennis', 800, 'Acrylic hard court'],
+  basketball: ['Basketball', 850, 'Concrete'],
+  volleyball: ['Volleyball', 600, 'Synthetic'],
+};
+const SPORT_WORD = {
+  football5: 'Football', football7: 'Football', boxcricket: 'Cricket', nets: 'Cricket',
+  badminton: 'Badminton', pickleball: 'Pickleball', tennis: 'Tennis', basketball: 'Basketball', volleyball: 'Volleyball',
+};
+// city price levels, so Mumbai and Gurugram cost more than Indore
+const CITY_PRICE = { Mumbai: 1.3, Gurugram: 1.25, Delhi: 1.15, Bengaluru: 1.15, Pune: 1, Hyderabad: 1, Chennai: 1, Noida: 1.05, Kolkata: 0.9, Ahmedabad: 0.9, Chandigarh: 0.95, Kochi: 0.85, Jaipur: 0.85, Indore: 0.8, Lucknow: 0.8 };
+const FEATURES = [
+  'LED floodlights for night games', 'changing rooms with lockers', 'parking for 25 cars', 'drinking water and a first-aid kit',
+  'a small canteen with snacks', 'shock-absorbing underlay', 'seating for spectators', 'equipment on rent', 'covered roof for the monsoon',
+  'a coach available on weekends', 'clean washrooms', 'CCTV and a security guard',
+];
+const LANDMARK_KINDS = ['metro station', 'bus depot', 'police chowky', 'municipal school', 'petrol pump', 'D-Mart'];
+const CATALOGUE_OWNERS = [
+  ['Sameer Kulkarni', 'Pune'], ['Fatima Sheikh', 'Mumbai'], ['Karthik Iyer', 'Chennai'], ['Pooja Banerjee', 'Kolkata'],
+  ['Jignesh Patel', 'Ahmedabad'], ['Rajat Sharma', 'Jaipur'], ['Simran Kaur', 'Chandigarh'], ['Anil Menon', 'Kochi'],
+  ['Mohit Agarwal', 'Indore'], ['Shalini Srivastava', 'Lucknow'], ['Varun Bhatia', 'Gurugram'], ['Deepika Rao', 'Bengaluru'],
+];
+
+const roundTo50 = (n) => Math.round(n / 50) * 50;
+
+export async function seedCatalog(target = 115) {
+  const have = await Turf.countDocuments({});
+  if (have >= target) return;
+  const pw = await bcrypt.hash('demo123', 10);
+  const owners = [];
+  for (const [i, [name, city]] of CATALOGUE_OWNERS.entries()) {
+    const email = `${name.split(' ')[0].toLowerCase()}.owner@turfbook.local`;
+    owners.push(
+      (await User.findOne({ email })) ||
+        (await User.create({
+          name, email, password: pw, role: 'owner', city, address: city, verified: i % 5 !== 4,
+          businessName: `${name.split(' ')[1]} Sports`, mobile: `97${String(30000000 + i * 1234567).slice(0, 8)}`,
+        }))
+    );
+  }
+  const players = await User.find({ role: 'user' });
+  const from = new Date();
+  from.setDate(from.getDate() - 45);
+
+  const plan = [];
+  let n = 0;
+  // walk cities and areas round-robin so every city gets a fair share
+  const cities = Object.keys(CITY_AREAS);
+  for (let round = 0; plan.length < target - have && round < 20; round++) {
+    for (const city of cities) {
+      const area = CITY_AREAS[city][round % CITY_AREAS[city].length];
+      if (round >= CITY_AREAS[city].length * 2) continue;
+      // two different brands per area: one in the first pass, another in the second
+      const hash = [...area].reduce((a, ch) => a + ch.charCodeAt(0), 0);
+      const pass = Math.floor(round / CITY_AREAS[city].length);
+      const brand = BRANDS[(hash + pass * 5) % BRANDS.length];
+      plan.push({ city, area, brand, i: n++ });
+      if (plan.length >= target - have) break;
+    }
+  }
+
+  let added = 0;
+  for (const { city, area, brand, i } of plan) {
+    const academyName = `${brand.name} ${area}`;
+    if (await Turf.exists({ academyName })) continue;
+    const owner = owners.find((o) => o.city === city) || owners[i % owners.length];
+    const kinds = brand.kinds.slice(0, 1 + (i % brand.kinds.length));
+    const features = [0, 1, 2].map((k) => FEATURES[(i * 3 + k * 5) % FEATURES.length]);
+    const open = ['05:00', '06:00', '06:00', '07:00'][i % 4];
+    const close = ['22:00', '23:00', '23:00', '22:00'][i % 4];
+    const status = i % 23 === 7 ? 'pending' : i % 41 === 13 ? 'rejected' : 'approved';
+    const turf = await Turf.create({
+      owner: owner._id,
+      academyName,
+      sportsName: [...new Set(kinds.map((k) => SPORT_WORD[k]))].join(', '),
+      duration: 60,
+      date: from,
+      openTime: open,
+      closeTime: close,
+      address: `${10 + ((i * 7) % 180)}, ${area} Main Road`,
+      city,
+      location: area,
+      landmark: `Near ${area} ${LANDMARK_KINDS[i % LANDMARK_KINDS.length]}`,
+      mobile: owner.mobile,
+      description: `${kinds.map((k) => KINDS[k][0]).join(' and ')} with ${features[0]}, ${features[1]} and ${features[2]}`,
+      status,
+      adminNote: status === 'rejected' ? 'The phone number did not answer. Update it and resubmit' : '',
+    });
+    const sports = await Sport.create(
+      kinds.map((k, j) => {
+        const [sportsName, base, floor] = KINDS[k];
+        const price = roundTo50(base * (CITY_PRICE[city] || 1) * (0.9 + ((i + j) % 5) * 0.05));
+        return { turf: turf._id, owner: owner._id, sportsName, price, floor };
+      })
+    );
+    added++;
+    if (status !== 'approved' || !players.length) continue;
+    // 0 to 4 played games with reviews
+    const reviews = i % 5;
+    for (let k = 0; k < reviews; k++) {
+      const player = players[(i * 7 + k * 3) % players.length];
+      const sport = sports[k % sports.length];
+      const d = new Date();
+      d.setDate(d.getDate() - (2 + ((i + k * 6) % 40)));
+      const booking = await Booking.create({
+        user: player._id, owner: owner._id, turf: turf._id, sport: sport._id, name: player.name, persons: 6 + ((i + k) % 9),
+        amount: sport.price, mobile: player.mobile || '9000000000', address: player.address || city,
+        date: d.toISOString().slice(0, 10), slot: ['07:00', '18:00', '19:00', '20:00', '21:00'][(i + k) % 5],
+        cardHolder: player.name.toUpperCase(), cardLast4: String(1000 + ((i * 37 + k) % 9000)), status: 'completed',
+      });
+      const [rating, comment] = REVIEW_LINES[(i * 3 + k) % REVIEW_LINES.length];
+      await Feedback.create({ user: player._id, owner: owner._id, turf: turf._id, booking: booking._id, rating, comment, createdAt: d });
+    }
+  }
+  if (added) console.log(`Added ${added} catalogue turfs`);
 }

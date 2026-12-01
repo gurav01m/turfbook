@@ -83,7 +83,7 @@ export default function Home() {
           </div>
           <div>
             <div className="fig"><CountUp value={cities.length} /></div>
-            <div className="cap">cities, from Pune to Delhi</div>
+            <div className="cap">cities across India</div>
           </div>
           <div>
             <div className="fig"><CountUp value={sportsOffered.size} /></div>

@@ -10,7 +10,7 @@ import turfRoutes from './routes/turfs.js';
 import userRoutes from './routes/user.js';
 import ownerRoutes from './routes/owner.js';
 import adminRoutes from './routes/admin.js';
-import { ensureAdmin, seedDemo, seedMore } from './seed.js';
+import { ensureAdmin, seedDemo, seedMore, seedCatalog } from './seed.js';
 
 const app = express();
 app.set('trust proxy', 1);
@@ -63,6 +63,7 @@ async function start() {
   if (process.env.SEED_DEMO === '1') {
     await seedDemo();
     await seedMore();
+    await seedCatalog();
   }
   const port = process.env.PORT || 5050;
   app.listen(port, () => console.log(`API running on http://localhost:${port}`));

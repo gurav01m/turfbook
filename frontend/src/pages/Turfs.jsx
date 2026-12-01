@@ -6,7 +6,7 @@ import { Empty, Loading } from '../components/ui.jsx';
 import TurfCard from './TurfCard.jsx';
 import { useEnter } from '../motion.jsx';
 
-const SPORTS = ['Football', 'Cricket', 'Badminton', 'Pickleball', 'Tennis', 'Basketball'];
+const SPORTS = ['Football', 'Cricket', 'Badminton', 'Pickleball', 'Tennis', 'Basketball', 'Volleyball'];
 
 export default function Turfs() {
   const [params, setParams] = useSearchParams();
@@ -19,6 +19,7 @@ export default function Turfs() {
   const [cities, setCities] = useState([]);
   const [turfs, setTurfs] = useState(null);
   const [error, setError] = useState('');
+  const [limit, setLimit] = useState(24);
   const gridRef = useEnter([turfs]);
 
   useEffect(() => {
@@ -27,6 +28,7 @@ export default function Turfs() {
 
   useEffect(() => {
     setTurfs(null);
+    setLimit(24);
     api
       .get('/turfs', { params: Object.fromEntries(params) })
       .then((r) => setTurfs(r.data))
@@ -85,11 +87,23 @@ export default function Turfs() {
           </Empty>
         </div>
       ) : (
-        <div className="turf-grid" ref={gridRef}>
-          {turfs.map((t) => (
-            <TurfCard key={t._id} turf={t} />
-          ))}
-        </div>
+        <>
+          <div className="turf-grid" ref={gridRef}>
+            {turfs.slice(0, limit).map((t) => (
+              <TurfCard key={t._id} turf={t} />
+            ))}
+          </div>
+          {turfs.length > limit && (
+            <div className="show-more">
+              <span className="small-meta">
+                Showing {limit} of {turfs.length}
+              </span>
+              <button className="btn btn-quiet btn-lg" onClick={() => setLimit(limit + 24)}>
+                Show {Math.min(24, turfs.length - limit)} more
+              </button>
+            </div>
+          )}
+        </>
       )}
     </div>
   );
